@@ -1,6 +1,6 @@
 Welcome to the longevity wiki!
 
-This wiki is aimed at people who want to contribute to longevity codebase.
+This wiki is aimed at people who want to contribute to [longevity](http://longevityframework.github.io/longevity/) codebase.
 
 - To get started building longevity, please see [[Developer Setup]].
 - To get a sense of what is in progress, what is recently done, and what is coming soon, please see the [longevity planning board over at PivotalTracker](https://www.pivotaltracker.com/n/projects/1231978). At present, the backlog represents our current goals for a 1.0 release.
