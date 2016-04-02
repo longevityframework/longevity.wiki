@@ -5,6 +5,6 @@ This wiki is aimed at people who want to contribute to longevity codebase.
 - To get started building longevity, please see [[Developer Setup]].
 - To get a sense of what is in progress, what is recently done, and what is coming soon, please see the [longevity planning board over at PivotalTracker](https://www.pivotaltracker.com/n/projects/1231978). At present, the backlog represents our current goals for a 1.0 release.
 - To get some background into the goals and motivations of the project, check out the [longevity articles published on the scabl blog](http://scabl.blogspot.com/search/label/longevity).
-- Last but not least, reach out to current developers on the [longevity users google group](https://groups.google.com/forum/#!forum/longevity-users) for ideas about what might be suitable to work on.
+- Last but not least, reach out to current developers on the [longevity users google group](https://groups.google.com/forum/#!forum/longevity-users) for ideas about what might be most useful to work on.
 
 We are so grateful that you find yourself here, considering making a contribution! There's plenty to do and we need the help.
