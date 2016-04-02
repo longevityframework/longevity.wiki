@@ -1,1 +1,28 @@
-placeholder
+# Prerequisites
+
+In order to build longevity, you will need relatively modern installations the following three prerequisites:
+
+- [SBT](http://www.scala-sbt.org/)
+- [Cassandra](http://cassandra.apache.org/)
+- [MongoDB](https://www.mongodb.com/)
+
+On a Mac with [Homebrew](http://brew.sh/), this is super easy:
+
+```bash
+% brew install sbt
+% brew install cassandra
+% brew install mongodb
+```
+
+If you have a formula for acquiring the prerequisites on other platforms, please toss them up here!
+
+# Build
+
+Longevity has a pretty standard SBT multi-project build. There are four projects:
+
+- longevity
+- emblem
+- longevity-cassandra-deps
+- longevity-mongo-deps
+
+The main project is `longevity`, and it aggregates the other three, so you can perform the entire build locally with `sbt publishLocal`.
