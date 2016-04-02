@@ -25,4 +25,4 @@ Longevity has a pretty standard SBT multi-project build. There are four projects
 - longevity-cassandra-deps
 - longevity-mongo-deps
 
-The main project is `longevity`, and it aggregates the other three, so you can perform the entire build locally with `sbt publishLocal`.
+The main project is `longevity`, and it aggregates the other three, so you can perform the entire build locally with `sbt publishLocal`. Or if you just want to run all the tests, use `sbt test`. Etc.
