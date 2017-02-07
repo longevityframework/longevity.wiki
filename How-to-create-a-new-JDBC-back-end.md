@@ -1,5 +1,11 @@
 * First, try the SQLite back end. You can set `longevity.jdbc.driverClass` to be whatever you want.
 * Wait for something to go wrong. (If you are going to be using optimistic locking, something silly is going to go wrong pretty early on. Other than this, I can't think of anything that will go wrong, but something probably will.)
+* Talk to us about it on the [message board](https://groups.google.com/forum/#!forum/longevity-users) or on [Gitter](https://gitter.im/longevityframework/longevity).
+* Add your back end into the build
+  * Add your driver as a `ModuleId` into `project/Dependencies.scala`
+  * Add your driver as both an optional and test dependency in the `longevity` project in `build.sbt`
+  * Create an SBT sub-project `longevityYourBackEndDeps` that mirrors `longevitySqliteDeps`
+  * Add your SBT sub-project to the `aggregate` clause for the `root` project
 * Add a new `longevity.config.BackEnd` for your JDBC driver.
 * Copy the entire package `longevity.persistence.sqlite` into `longevity.persistence.yourBackEnd`. rename everything from `SQLite` to `YourBackEnd` accordingly. (Including in the scaladoc.)
 * Copy/paste SQLite code in `longevity.persistence.RepoPoolBuilder` to your back end.
