@@ -18,11 +18,13 @@ If you have a formula for acquiring the prerequisites on other platforms, please
 
 # Build
 
-Longevity has a pretty standard SBT multi-project build. There are four projects:
+Longevity has a pretty standard SBT multi-project build. These are the projects:
 
+- root
 - longevity
 - emblem
 - longevity-cassandra-deps
-- longevity-mongo-deps
+- longevity-mongodb-deps
+- longevity-sqlite-deps
 
-The main project is `longevity`, and it aggregates the other three, so you can perform the entire build locally with `sbt publishLocal`. Or if you just want to run all the tests, use `sbt test`. Etc.
+The main project is `root`, and it aggregates the rest, so you can perform the entire build locally with `sbt publishLocal`. Or if you just want to run all the tests, use `sbt test`. Etc.
