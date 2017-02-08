@@ -1,4 +1,4 @@
-* First, try the JDBC back end. You can set `longevity.jdbc.driverClass` to be whatever you want.
+* First, try the generic JDBC back end. You can set `longevity.jdbc.driverClass` to be whatever you want.
 * Wait for something to go wrong. If nothing goes wrong, JDBC back end should be fine for you.
 * If something goes wrong, talk to us about it on the [message board](https://groups.google.com/forum/#!forum/longevity-users) or on [Gitter](https://gitter.im/longevityframework/longevity).
 * Add your back end into the build
