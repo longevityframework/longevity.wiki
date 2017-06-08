@@ -8,6 +8,8 @@ There are more than enough writeups on using type classes in Scala already. I no
 
 The best way to get started is to look at how things in longevity worked _before_ I introduced the type classes. I'm going to gloss over a lot of stuff here, and even present code anachronistically, (i.e., present code features that never actually lived together in the same commit), so as to keep things simple and avoid bringing up any issues that are not necessary for understanding the case at hand.
 
+### Domain Model Elements
+
 In longevity, we talk a lot about our _domain model_ - these are all the Scala traits and case classes that represent the data we want to persist. We divide these into three categories: _persistent objects_, or the root objects we want to persist in a table or collection; _components_, or elements embedded in our persistent obejcts, and _key values_, or values used to look up our persistent objects. In the companion objects to our persistent classes, we also describe the details of the keys that we can use to look them up by key value. We construct all these types in the same package or subpackages, and annotate them with corresponding longevity annotations. Before type classes, this might have looked something like this:
 
 ```scala
@@ -34,6 +36,8 @@ case class Fullname(last: String, first: String)
 
 That probably looks quite intuitive to you, aside from the contents of the `User` companion object. The `@persistent` annotation extends the `User` companion object with `longevity.model.PType[User]`, which contains various information about our persistent type that we need in order to do persistence, including creating the database schema, looking up users by key values, and looking up users by query. The `PType` has an abstract `val keySet: Set[Key[User, _]]` that we need to fill in. It also provides methods such as `key` and `primaryKey` to fill those in. Finally, the `@persistent` object creates a `object props` inside `object User`, that contains _properties_, which we can use to reflectively describe the fields of a user. As you can see above, we made use of these properties to define our two keys.
 
+### Domain Model and Longevity Context
+
 Once we get this far, we need to collect all our elements into what used to be called a `longevity.model.DomainModel`. We would do this like so:
 
 ```scala
@@ -57,6 +61,8 @@ The longevity context builds a handful of tools that you can use to work with yo
 ```scala
 val repo: longevity.persistence.Repo = myContext.repo
 ```
+
+### The API Ugly
 
 Now, I'd like to focus in on two repository methods that used to be annoyingly un-typesafe. Most of the other `Repo` methods used to display one of these two problem in an analogous way. I spent a lot of thought, time, and effort trying to improve this situation, but none of the standard OO techniques I am familiar with were any help. First, here's the method for inserting a new persistent object in the database:
 
