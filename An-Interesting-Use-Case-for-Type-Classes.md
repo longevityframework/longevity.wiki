@@ -88,8 +88,55 @@ val fopUser = repo.retrieve[User](user) // oops I meant username, not user
 
 So I have to note I am glossing over one point here: The `Repo.retrieve` API is actually broken into two parts so as to not force longevity users from explicating the key value type when using retrieve. This is why the above line of code only has one type parameter, but there are two in the `Repo.retrieve` API as I wrote it a bit further up.
 
-## TODO
 ## A "Phantom" Type for Domain Models
+
+After some more exposure to type classes, and a good deal of thought, I finally came up with a way that I could overcome these problems. But it's going to take a few steps to get there. The first realization is that I am going to need a type to represent my domain model in type parameter positions in a number of signatures, so the old `@domainModel object MyDomainModel` wasn't going to do it any more. So I changed this `object MyDomainModel` into a `trait MyDomainModel`:
+
+```scala
+package myModel
+
+import longevity.model.annotations.domainModel
+
+@domainModel trait MyDomainModel
+```
+
+This annotation no longer augments the thing it annotates by making it a `longevity.model.DomainModel`. Instead, it sticks a couple of things into the companion object for `MyDomainModel`. One of those things is what I used to call the `DomainModel` - the thing that contains all the information about the classes in the model the longevity user wants to persist. I renamed this from `DomainModel` to `ModelType` because, type classes. `DomainModel` wasn't really appropriate any more, since this is now something that *describes* the model, instead of being the actual model. The actual model is now the `trait MyModel`.
+
+I make the `ModelType` take the model as a type parameter, and make it implicit, like so:
+
+```scala
+object MyModel {
+  implicit object modelType extends ModelType[MyModel](/* ... */)
+}
+```
+
+The `/* ... */` comment above if filled in with lists of persistent types, component types, and key value types that the `@domainModel` macro found while scanning the package and sub-packages. The `LongevityContext` factory method has changed from this (simplified):
+
+```scala
+object LongevityContext {
+  def apply(domainModel: DomainModel): LongevityContext = ???
+}
+```
+
+To this:
+
+```scala
+object LongevityContext {
+  def apply[M](implicit modelType: ModelType[M]): LongevityContext[M] = ???
+}
+```
+
+And when we call it like so:
+
+```scala
+val context = LongevityContext[MyDomainModel]()
+```
+
+The implicit `ModelType[M]` is easily found by the compiler in the `MyDomainModel` companion object.
+
+One interesting thing here is that `MyDomainModel` is a sort of "phantom" type, as it is never actually instantiated. It's just a marker type. But it's quite different from what is normally called a phantom type in Scala, as described in many places, including [here](https://blog.codecentric.de/en/2016/02/phantom-types-scala/). Is `MyDomainModel` a phantom type? I don't think so? So what do we call it? I've just been calling it a marker type.
+
+## TODO
 ## Make Sure the Persistents and Keys are Known to the Domain Model
 ## Add in the Evidence for Persistents and Keys
 ## Require Evidence in the Repo API
