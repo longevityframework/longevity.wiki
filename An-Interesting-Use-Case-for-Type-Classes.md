@@ -134,7 +134,7 @@ val context = LongevityContext[MyDomainModel]()
 
 The implicit `ModelType[M]` is easily found by the compiler in the `MyDomainModel` companion object.
 
-One interesting thing here is that `MyDomainModel` is a sort of "phantom" type, as it is never actually instantiated. It's just a marker type. But it's quite different from what is normally called a phantom type in Scala, as described in many places, including [here](https://blog.codecentric.de/en/2016/02/phantom-types-scala/). Is `MyDomainModel` a phantom type? I don't think so? So what do we call it? I've just been calling it a marker type.
+One interesting thing here is that `MyDomainModel` is a sort of "phantom" type, as it is never actually instantiated. It's just a marker type. But it's quite different from what is normally called a phantom type in Scala, as described in many places, including [here](https://blog.codecentric.de/en/2016/02/phantom-types-scala/). Is `MyDomainModel` a phantom type? I don't think so. So what do we call it? I've just been calling it a marker type.
 
 ## TODO
 ## Make Sure the Persistents and Keys are Known to the Domain Model
