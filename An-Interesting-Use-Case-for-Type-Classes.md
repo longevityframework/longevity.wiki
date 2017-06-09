@@ -106,7 +106,7 @@ I make the `ModelType` take the model as a type parameter, and make it implicit,
 
 ```scala
 object MyModel {
-  implicit object modelType extends ModelType[MyModel](/* ... */)
+  implicit object modelType extends longevity.model.ModelType[MyModel](/* ... */)
 }
 ```
 
@@ -134,10 +134,153 @@ val context = LongevityContext[MyDomainModel]()
 
 The implicit `ModelType[M]` is easily found by the compiler in the `MyDomainModel` companion object.
 
-One interesting thing here is that `MyDomainModel` is a sort of "phantom" type, as it is never actually instantiated. It's just a marker type. But it's quite different from what is normally called a phantom type in Scala, as described in many places, including [here](https://blog.codecentric.de/en/2016/02/phantom-types-scala/). Is `MyDomainModel` a phantom type? I don't think so. So what do we call it? I've just been calling it a marker type.
+One interesting thing here is that `MyDomainModel` is a sort of "phantom" type, as it is never actually instantiated. But it's quite different from what is normally called a phantom type in Scala, as described in many places, including [here](https://blog.codecentric.de/en/2016/02/phantom-types-scala/). Is `MyDomainModel` a phantom type? I don't think so. So what do we call it? I've just been calling it a marker type.
 
-## TODO
-## Make Sure the Persistents and Keys are Known to the Domain Model
-## Add in the Evidence for Persistents and Keys
-## Require Evidence in the Repo API
+## Evidence that a the Persistent is Part of the Domain Model
+
+There's a second implicit object put into the companion object by the `@domainModel` annotation - the model evidence. The companion object actually looks something like this:
+
+```scala
+object MyModel {
+  implicit object modelType extends longevity.model.ModelType[MyModel](/* ... */)
+  private[myModel] implicit object modelEv extends longevity.model.ModelEv[MyModel]
+}
+```
+
+The "ev" in `ModelEv` here is short for "evidence". You might wonder, why not use just a single type class here? There are two reasons for this. The first is initialization order - the `ModelEv` has to be used to construct the elements that are supplied to the constructor of the `ModelType`. The second is, it is important that the `ModelEv` is package private, as we will see. It's also important that the `ModelType` is not, because it needs to be found to construct the `LongevityContext`, as we saw above, and the context typically lives in another package.
+
+We discussed earlier how the `@persistent` annotation doctors up the `User` companion object as a `PType[User]`, or persistent type. In the new API, the `PType` takes a second type parameter for the domain model, and the `PType` constructor requires an implicit `ModelEv`. Something like this:
+
+```scala
+abstract class PType[M : ModelEv, P] {
+  // ...
+}
+```
+
+Because the `ModelEv` is private to the `myModel` package, `PTypes` can only be constructed in the same package. This is exactly where the `PTypes` are found by the macro that scans packages to find `PTypes`. So the `PTypes` that make it into the `ModelType` are now the exactly of `PTypes` that can actually be constructed. (With a couple of caveats - see the "Type Holes that Still Exist" section below.)
+
+## Persistent Evidence
+
+Next step is to create another kind of evidence - this time for the persistent class. It's called `longevity.model.PEv[M, P]`, and it is found as an implicit val within the `PType[M, P]`. The `PEv` constructor is private to package `longevity.model`, so users are unable to subvert the type system by creating their own persistent evidence outside of the `PType`. I next modify the signature for `Repo.create` as follows:
+
+```scala
+Repo.create[P](p: P)(implicit pEv: PEv[M, P], c: ExecutionContext): Future[PState[P]]
+```
+
+This causes a compiler error if the evidence is not found. If your persistent class is actually part of the model, then its companion object is a `PType[M, P]`, and because of this, it has an implicit `PEv[M, P]` inside of it. And the Scala compiler will find it. We've managed to make the `Repo.create` method typesafe using type classes, where standard OO approaches failed us.
+
+## Evidence for a Key Value
+
+Let's take a look at the old signature for `Repo.retrieve` again:
+
+```scala
+Repo.retrieve[P, V <: KeyVal[P, V]](v: V)(implicit c: ExecutionContext): Future[Option[PState[P]]]
+```
+
+Of course, the `KeyVal[P, V]` has to go. We **do not** want to force longevity users to extend their classes with library traits, even if they are just marker traits. So what do we need to make this typesafe? For one, we need to know that `P` is part of the domain model, as before. But we also need to know that `V` is a key value for an actual key. When the `PType` is constructed, we again use reflective techniques (runtime reflection for now, but I'll probably change that to compile-time reflection soon) to gather up all the keys declared in the `PType` into a set, and use them to, for instance, build out the database schema required to support the keys.
+
+Now, keys can only be created using protected methods in the abstract class `PType`. So the keys that we can create for a persistent are exactly the keys that are found. (Again, with caveats. See the "Type Holes" section below.) So we can use the `Keys` themselves as evidence for the key value type `V`. I rewrote the `Repo.retrieve` method to look like this:
+
+```scala
+Repo.retrieve[P, V](v: V)(
+  implicit pEv: PEv[M, P],
+  vEv: Key[M, P, V],
+  c: ExecutionContext): Future[Option[PState[P]]]
+```
+
+As before, the implicit `PEv` assures that the `ModelType` actually knows `P` as a persistent. The implicit `Key` assures that the `ModelType` actually knows about a `Key` of type `V`. Once again, we've solved a type safety problem with type classes that we were unable to solve with OO techniques.
+
+(I'll mention again that I am glossing over a detail of the `Repo.retrieve` API that prevents longevity users from having to explicitly specify a value for the `V` type parameter.)
+
 ## Type Holes that Still Exist
+
+This type system is not perfect. I have come up with four ways so far that the type system could be subverted by the user, bringing on the runtime exception. Let's take a look.
+
+### Forging Model Evidence
+
+Suppose a user creates a persistent class, but they put it outside the domain model package. Code like this:
+
+```scala
+@persistent[MyDomainModel]
+case class Foo(bar: String, baz: String)
+```
+
+Will create or augment the `Foo` companion object to look like this:
+
+```scala
+object Foo extends longevity.model.PType[MyDomainModel, Foo] {
+  object props {
+    // ...
+  }
+}
+```
+
+If this is done outside the `myModel` package, the `ModelEv` inside the `MyDomainModel` companion object will not be found, resulting in an "implicit not found" compiler error. A clumsy user might decide at this point to create a `ModelEv[MyDomainModel]` themselves, that is in the appropriate scope. Or they might even do something more crazy, like this:
+
+```scala
+@domainModel trait MyDomainModel
+
+object MyDomainModel {
+  // remember, the following commented out line is put in by the @domainModel annotation:
+  // private[myModel] implicit object modelEv extends ModelEv[MyDomainModel]
+  implicit val publicizedEvidence = modelEv
+}
+```
+
+I'm not sure I can do anything to thwart these kinds of "workaround". I've spelt out the situation in the manual and the Scaladocs for `ModelEv`, and I'm hoping that's good enough.
+
+### The `PType` that Couldn't Be Found
+
+It's also possible to create a `PType` that cannot be found by the package scanning macro. This way, the user would have evidence for a persistent class that the `ModelType` does not know about. Here's one way:
+
+```scala
+import longevity.model.annotations.persistent
+
+package object myModel {
+  trait Unscanned {
+    @persistent[MyDomainModel] case class Foo(bar: String, baz: String)
+  }
+}
+```
+
+For better or worse, the reflective techniques used to examine the persistent classes will fail on a case like this in other places in longevity anyway. I do plan on replacing those reflective techniques with a shapeless approach, and I'm not sure now if shapeless is going to be able to handle something like this either. In any event, the longevity manual warns against this kind of thing, and it certainly goes against the intentions of building out a domain model. I'm sort of assuming that people want their model elements to be undoctored, undecorated, top-level types. Maybe I'm wrong about this, and I've thought a bit about how to make this more flexible, but nothing has really come of it. Maybe all this would be a little easier if I had some sort of cake-like approach, where all the domain elements are specified _inside_ a domain model object or trait. But I really don't want to do that.
+
+### Exposing `PType.key`
+
+We depend on the keys for a persistent being found by reflective methods within the `PType` for that persistent. This is mostly guaranteed by the fact that the only way you can create keys is via protected methods in the abstract class `PType`. But a user could easily work around this, for instance:
+
+```scala
+@persistent[MyDomainModel] case class Foo(bar: String, baz: String)
+
+object Foo {
+  def exposedKey[V : KVEv[MyDomainModel, Foo, ?]](
+    keyValProp: Prop[Foo, V]): Key[MyDomainModel, Foo, V] = key(keyValProp)
+}
+```
+
+`Foo.exposedKey` can be called from absolutely anywhere, creating keys that the `ModelType` will never be aware of. These keys could then be used as evidence in the call to `Repo.retrieve`, causing some unimagined havoc. Maybe a database error percolating up about some column that doesn't exist.
+
+I consider an approach like this employed by a user to be outright malicious, and I don't feel obligated to do anything about it.
+
+### The `Key` that Couldn't Be Found
+
+Here's another way to produce a key that the `ModelType` doesn't know about:
+
+```scala
+object Foo {
+  class Unscanned {
+    val barKey = key(props.bar)
+  }
+  val unscanned = new Unscanned
+}
+```
+
+I can almost imagine a user doing something like this without knowing that they were actually subverting the type system. Maybe if I make my reflective scanning more robust, I could catch cases like this?
+
+### Closing Thoughts on Type Holes
+
+In general, the holes in the type system that I've managed to come up with all seem pretty extreme, edgy cases, and I'm not losing a lot of sleep over them. The thing that bothers me the most here is that there are so many of them. But I can sort of ease my mind by imagining the things I might pull off if I, for instance, started writing code in my own project in package `scala.collection`. There are over a hundred `private[collection]` thingies I might start to mess with.
+
+All the same, I still wonder if there is a better way to approach all of this? Is there some way I could make all this not just typesafe for the responsible user, but typesafe iron clad?
+
+## What Makes this Usage of Type Classes Unique
