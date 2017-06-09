@@ -284,3 +284,7 @@ In general, the holes in the type system that I've managed to come up with all s
 All the same, I still wonder if there is a better way to approach all of this? Is there some way I could make all this not just typesafe for the responsible user, but typesafe iron clad?
 
 ## What Makes this Usage of Type Classes Unique
+
+In most uses of type classes that I have seen, the type class provides extra functionality for dealing with your types. Like the way `Seq.sortBy` and `Seq.sorted` take implicit `scala.math.Ordering` arguments. We're doing something quite different here. The type classes `ModelEv`, `PEv`, and `Key` are all being used as evidence that model elements are built out in the correct locations, so that they can be found by reflective scanning techniques.
+
+I suppose reflective scanning techniques themselves are a little oddball in Scala, but I can see of no other way to gather up the elements of my domain model, and still allow the classes to be declared top-level in a package. A long time ago, longevity users were actually forced to list out all of their domain model elements when constructing the `DomainModel` (renamed to `ModelType`, as described here). But this was not satisfactory. It's an error-prone case of asking users to repeat themselves.
