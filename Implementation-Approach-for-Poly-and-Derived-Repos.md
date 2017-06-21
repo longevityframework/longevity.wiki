@@ -1,4 +1,6 @@
-TODO: link to poly section of user manual when it is written
+How longevity models subtype polymorphism is described in the user manual [here](http://longevityframework.org/manual/poly/). A description of how the repository handles polymorphism is described in the user manual [here](http://longevityframework.org/manual/repo/poly.html).
+
+A quick note here before getting started. The current setup has the unfortunate effect of creating a cycle between `Repo` and `PRepo`. I was just looking in to how to remove this, and I see that any solution I put in place now will largely be deleted when I get around to replacing emblem with shapeless. So I am going to put removing that cycle on hold for now.
 
 Using `PolyPType` and `DerivedPType` variants of `PType`, the user is able to store persistent objects with different types in the same backing table/collection. The user is provided with `Repos` for their `PolyPType`, as well as all of the `DerivedPTypes`, so we have a situation where multiple repositories are using a single table. This is a little bit tricky to coordinate, so in this essay, we breakdown how this works in the code.
 
