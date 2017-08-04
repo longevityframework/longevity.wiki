@@ -9,4 +9,4 @@ Some quick notes on updating website or user manual
   - To get jekyll on your Mac try something like: `brew install ruby && gem install jekyll`.
 - Once your website changes are ready, commit them to the current release branch.
 - To publish, run SBT command `ghpagesPushSite` on current release branch. (Sully will handle this step for now.)
-- Merge the current release branch back to `master` to assure
+- Merge the current release branch back to `master` to assure the changes survive through the next release.
