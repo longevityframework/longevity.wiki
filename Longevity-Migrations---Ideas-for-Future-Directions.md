@@ -71,8 +71,34 @@ Just to note that we could implement an in-memory version of a property-based up
 
 TODO review
 
-todo
+This is probably the most exciting direction for me that we could take longevity migrations. With traditional SQL migration scripts, we need to stop the servers running against the initial version; apply the migration scripts; and then restart the servers running against the final version. This "hard stop" approach is a bit of a challenge for systems that need to be always up, and a lot of engineering effort goes in to make these things transparent.
 
-## Hard Stop Migrations
+With the functional migration approach we have here, there is nothing that stops us from continuing to run the servers running against the initial version while the migration is taking place. We can just replace the servers running the initial version with equivalent servers that are aware of that the migration is taking place. This would require just a slight modification: Every update or delete would need to perform the corresponding update or delete in the final schema. We can instead do something like this:
 
-todo
+- Vanilla version of initial servers running
+- Create migration schema for initial version and create schema for final version
+- Replace vanilla version of initial servers with migration-aware version of initial servers
+  - This can actually be performed in round-robin, so that there is no downtime
+- Start the meat of the migration, updating all the rows
+  - If any rows are updated by the servers in the meantime, these changes will be mirrored in the final schema
+- Wait until all the data is migrated
+- Shut down initial version servers
+- Kick up final version servers
+- Finish up the migration by dropping the initial version schema
+
+It's a little involved, but we could have an SBT task to walk the user through all the steps. And the gains are great; the only downtime is when we shut down the initial version servers and kick up the final version servers.
+
+## No Stop Migrations
+
+We can take the soft stop migrations one step further if the update steps have an inverse function to. Maybe something like:
+
+```scala
+Migration.Builder.updateWithInverse[P1, P2](f: P1 => P2, g: P2 => P1)
+```
+
+In this way, we can expand the steps of the soft-stop migration above to include a phase where initial version servers and final version servers are running simultaneously. There would then have to be two versions of the final version schema: one that is aware of the ongoing migration, and one that is not.
+
+
+
+TODO: maintaining data from both versions
+
