@@ -60,8 +60,6 @@ That's the basic idea, but let's break that down into a little more detail. As o
       - optionally filters on the discriminator as well
         - NOTE in cassandra not able to do this due to "Non PRIMARY KEY discriminator found in where clause"
 
-in those "optionally filters on the discriminator" cases, i say optional because there is (presently) no chance that the assoc will match a non-intended persistent. but this may change once we get to partitionKey user story
-
 one drawback of this approach is that it fails in the face of updates that change the persistent object from one derived type to another. this is a problem in inmem because we try to remove `KeyVals` based on the `orig` instance in the `PState`, and the types don't match up here. so `Key.keyValForP` ends up throwing a reflection exception. (this could be avoided splitting out an "update cleanup" operation, and having the poly repo delegate update cleanup to the orig derived repo, and the actual update to the current derived repo.) it is a potential problem for Cassandra because it will fail to overwrite realized property columns for the original derived type. this will not presently trip up longevity, since we are always filtering on the discriminator column. but it would look bad to users examining the database directly.
 
 ive handled this drawback situation by simply disallowing the user from morphing a `Derived1` into a `Derived2` within a `PState[Poly]`, and modifying the `RepoCrudSpec` to not exhibit this kind of behavior.
