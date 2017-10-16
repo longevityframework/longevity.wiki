@@ -35,7 +35,7 @@ One complication here: we probably want to have this function return an `IO[P2]`
 Another use case would be to introduce a new read view on our data. As an overly simplistic example, suppose we wanted to introduce `UserView`, that exposed only a subset of the data in a `User`. We can accomplish this in longevity, but not in a migration. To assist in situations like this, we can give the user access to the final repository, so they can read and update rows in the final model. Something like:
 
 ```scala
-Migration.Builder.updateFinalAware[P1, P2](f: (P1, Repo[M2]) => P2)
+Migration.Builder.updateFinalAware[P1, P2](f: (P1, Repo[M2]) => IO[P2])
 ```
 
 We need to make clear to the user that the contents of the data available via `Repo[M2]` is in an intermediate state, as we are in the process of producing that data.
@@ -50,13 +50,26 @@ Migration.Builder.updateFreely[P1, P2](f: (P1, Repo[M1], Repo[M2]) => IO[Unit])
 
 Probably wouldn't be too hard... it would probably be a pretty good idea to provide implicits for `cats.Cartesian`, `cats.Applicative`, and things like that, for any `longevity.effect.Effect`.
 
-TODO review
-
 ## Migration steps described via properties, (similar to query language), instead of by functions
 
-todo
+We could create a DSL for describing the migration of a persistent according to property updates. Something along these lines has already been proposed here, but for the purpose of doing in-place updates, or updates that don't need to load the persistent object into memory first:
+
+- https://github.com/longevityframework/longevity/issues/44
+
+The DSL would be very similar for migrations, except that the left-hand sides would all involve properties from P1, and the right-hand sides would involve properties for P2. We would need to make sure that the DSL descriptions of the update step covered the entire RHS, i.e., all properties in the P2. We probably also want to make sure that the same property of P2 is only mentioned a single time in the update.
+
+One advantage of expressing updates in this way is to allow for in-place updates; i.e., no need to load the objects into memory, we can do the updates directly in the database. Presently, this would only be possible with MongoDB back end, since the other back ends encode the persistent object as JSON in a regular text column in the database. But this would be a possibility with a property-based JDBC or Cassandra back end, as described here:
+
+- https://github.com/longevityframework/longevity/issues/47
+- https://github.com/longevityframework/longevity/issues/46
+
+I'm particularly fond of the idea of a property-based back end for Cassandra right now, and it's actually within the realm of possibility that such a thing would come about.
+
+Just to note that we could implement an in-memory version of a property-based update that would be functional for all back ends.
 
 ## Soft stop migrations
+
+TODO review
 
 todo
 
