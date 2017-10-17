@@ -14,7 +14,7 @@ This optimization would not be available for Cassandra, because you cannot renam
 
 ## Migration steps that are aware of the initial database
 
-One kind of migration that is not currently possible is one that merges to persistent types into a single persistent type. Think merging two entity aggregates into a single entity aggregate. For instance, maybe you have `User` and `UserProfile` persistent types, and want to merge them into a single persistent type `User`.
+One kind of migration that is not currently possible is one that merges two persistent types into a single persistent type. Think merging two entity aggregates into a single entity aggregate. For instance, maybe you have `User` and `UserProfile` persistent types, and want to merge them into a single persistent type `User`.
 
 This is certainly possible to do with longevity, but not within a single migration. One possibility here would be to provide a `InitialAwareUpdate` step, with a better name than that hopefully, that would take a function that also takes a `Repo[M1]` as argument. So where we have:
 
@@ -52,31 +52,31 @@ Probably wouldn't be too hard... it would probably be a pretty good idea to prov
 
 ## Migration steps described via properties, (similar to query language), instead of by functions
 
-We could create a DSL for describing the migration of a persistent according to property updates. Something along these lines has already been proposed here, but for the purpose of doing in-place updates, or updates that don't need to load the persistent object into memory first:
+We could create a DSL for describing the migration of a persistent according to property updates. Something along these lines has already been proposed here, but for the purpose of doing in-place updates, or updates that don't need to load persistent objects into memory first:
 
 - https://github.com/longevityframework/longevity/issues/44
 
-The DSL would be very similar for migrations, except that the left-hand sides would all involve properties from P1, and the right-hand sides would involve properties for P2. We would need to make sure that the DSL descriptions of the update step covered the entire RHS, i.e., all properties in the P2. We probably also want to make sure that the same property of P2 is only mentioned a single time in the update.
+The DSL would be very similar for migrations, except that the left-hand sides would all involve properties of `P2`, and the right-hand sides would involve constants and properties of `P1`. We would need to make sure that the DSL descriptions of the update step covered the entire RHS, i.e., all properties in the `P2`. We probably also want to make sure that the same property of `P2` is only mentioned a single time in the update. (We could probably try to carry over any missing `P2` properties from `P1` for the sake of brevity.)
 
-One advantage of expressing updates in this way is to allow for in-place updates; i.e., no need to load the objects into memory, we can do the updates directly in the database. Presently, this would only be possible with MongoDB back end, since the other back ends encode the persistent object as JSON in a regular text column in the database. But this would be a possibility with a property-based JDBC or Cassandra back end, as described here:
+One advantage of expressing updates in this way is to allow for in-place migrations; i.e., no need to load the objects into memory, we can do the migration work directly in the database. Presently, this would only be possible with MongoDB back end, since the other back ends encode the persistent object as JSON in a regular text column in the database. But this would be a possibility with a property-based JDBC or Cassandra back end, as described here:
 
 - https://github.com/longevityframework/longevity/issues/47
 - https://github.com/longevityframework/longevity/issues/46
 
-I'm particularly fond of the idea of a property-based back end for Cassandra right now, and it's actually within the realm of possibility that such a thing would come about.
+I'm particularly fond of the idea of a property-based back end for Cassandra right now, and it's actually within the realm of possibility that I might take that task on.
 
 Just to note that we could implement an in-memory version of a property-based update that would be functional for all back ends.
 
 ## Soft stop migrations
 
-To me, this is probably the most exciting direction that we could take longevity migrations. With traditional SQL migration scripts, we need to stop the servers running against the initial version; apply the migration scripts; and then restart the servers running against the final version. Sometimes, the migration scripts run quickly, sometimes they don't. This "hard stop" approach is a bit of a challenge for systems that need to be always up, and a lot of engineering effort goes in to making these things as transparent as possible.
+To me, this is probably the most exciting direction that we could take longevity migrations. With traditional SQL migration scripts, we need to stop the servers running against the initial version; apply the migration scripts from initial to final; and then restart the servers running against the final version. Sometimes, the migration scripts run quickly, sometimes they don't. This "hard stop" approach is a bit of a challenge for systems that need to be always up, and a lot of engineering effort goes in to making these things as transparent as possible.
 
 With the functional migration approach we have here, there is nothing that stops us from continuing to run the servers running against the initial version while the migration is taking place. We can just replace the servers that simply run the initial version, with equivalent servers that are aware of that the migration is taking place. This would require just a slight modification: Every update or delete would need to perform the corresponding update or delete in the final schema. The whole process would look something like this:
 
 - Vanilla version of initial servers running
 - Create migration schema for initial version and create schema for final version
 - Replace vanilla version of initial servers with migration-aware version of initial servers
-  - This can actually be performed in round-robin, so that there is no downtime
+  - This can actually be performed with overlap, so that there is no downtime
 - Start the meat of the migration, updating all the rows
   - If any rows are updated by the servers in the meantime, these changes will be mirrored in the final schema
 - Wait until all the data is migrated
@@ -99,9 +99,7 @@ In this way, we can expand the steps of the soft-stop migration above to include
 - Vanilla version of initial servers running
 - Create migration schema for initial version and create schema for final version
 - Replace vanilla version of initial servers with migration-aware version of initial servers
-  - This can actually be performed in round-robin, so that there is no downtime
 - Start the meat of the migration, updating all the rows
-  - If any rows are updated by the servers in the meantime, these changes will be mirrored in the final schema
 - Wait until all the data is migrated
 - Kick up migration-aware final version servers
 - Shut down initial version servers
