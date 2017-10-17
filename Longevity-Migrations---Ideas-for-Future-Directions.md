@@ -8,7 +8,7 @@ Presently, there are exactly three kinds of migration steps: `Drop`, `Create`, a
 
 An `Unchanged` migration step would be a clear option to to add to the existing steps. This would save the user the hassle of having to define what is essentially an identity function, but actually isn't, because the function has to convert from, say, `version1.User` to `version2.User`. Even if these have exactly the same shape, and identity function clearly won't do, because the to users have different types.
 
-Aside from making life slightly easier for the user, this would expose a very nice optimization in some cases - the table could just be renamed instead of having to apply the conversion function in Scala memory. (Note that along with renaming the table, we may well have to tear down and build some database keys and indexes.)
+Aside from making life slightly easier for the user, this would expose a very nice optimization in some cases - the table could just be renamed instead of having to apply the conversion function in Scala memory. (Note that along with renaming the table, we may well have to drop and create some database keys and indexes.)
 
 This optimization would not be available for Cassandra, because you cannot rename a table in Cassandra. Also, take note that if the structure of the primary key changes, you will not be able to reuse the same table. You will have to rebuild it. However, Cassandra back end would probably still be able to perform an `Unchanged` migration without loading the data into Scala memory. We'd probably have to use something like the CQL `COPY` command.
 
