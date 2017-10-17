@@ -2,6 +2,12 @@ The current implementation (release 0.26) of longevity migrations is pretty bare
 
 This document outlines some ideas I have for improving and extending the existing migrations codebase.
 
+## Migration flag to maintain the old schema
+
+Right now, the old schema is torn down as part of the process of running the migration. Extract this as a separate step, so that users can continue to run read-only applications against the initial model, and not worry about their data being dropped underneath them as one of the final steps of completing the migration.
+
+Ideally, this would be exposed as a flag to the sbt migration rule, such as `sbt "migrateSchema V1_to_V2 --retainInitialSchema"`. And a new task such as `sbt "dropSchema V1"`, that can be run at the user's leisure.
+
 ## `Unchanged` Migration Steps
 
 Presently, there are exactly three kinds of migration steps: `Drop`, `Create`, and `Update`. The first two remove and add persistent types to the domain model, respectively. The `Update` step migrates the data from the initial domain model into the final domain model according to a Scala function that migrates the data on a per-object basis.
