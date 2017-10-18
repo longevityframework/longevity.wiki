@@ -11,6 +11,7 @@ Contents:
 - [Migration steps described via properties, (similar to query language), instead of by functions](#migration-steps-described-via-properties---similar-to-query-language---instead-of-by-functions)
 - [Soft stop migrations](#soft-stop-migrations)
 - [No Stop Migrations](#no-stop-migrations)
+- [Method to Abort a Migration](#method-to-abort-a-migration)
 
 ## Migration flag to maintain the old schema
 
@@ -131,3 +132,10 @@ Migration.Builder.updateWithInverse[P1, P2](f: P1 => P2, g: (P2, Option[P1]) => 
 
 Here, we stipulate that the `Option[P1]` is `None` if the object was newly created by the final version, and `Some(p1)` if the object exists in the initial version as well.
 
+## Method to Abort a Migration
+
+You can always restart an incomplete migration. And you could always undo changes by hand, but it would be nice if you could say `sbt "abortMigration v1_to_v2"`. Implementation would be pretty simple:
+
+- Write a `Repo.dropMigrationSchema` method
+- Call `dropMigrationSchema` on `initialRepo`
+- Call `dropSchema` on `finalRepo`
