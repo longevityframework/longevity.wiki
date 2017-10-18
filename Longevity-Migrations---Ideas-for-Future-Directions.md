@@ -2,6 +2,16 @@ The current implementation (release 0.26) of longevity migrations is pretty bare
 
 This document outlines some ideas I have for improving and extending the existing migrations codebase.
 
+Contents:
+- [Migration flag to maintain the old schema](#migration-flag-to-maintain-the-old-schema)
+- [`Unchanged` Migration Steps](#-unchanged--migration-steps)
+- [Migration steps that are aware of the initial database](#migration-steps-that-are-aware-of-the-initial-database)
+- [Migration steps that are aware of the final database](#migration-steps-that-are-aware-of-the-final-database)
+- [Generalize the `Migrator` to work with other effects aside from `cats.effect.IO`](#generalize-the--migrator--to-work-with-other-effects-aside-from--catseffectio-)
+- [Migration steps described via properties, (similar to query language), instead of by functions](#migration-steps-described-via-properties---similar-to-query-language---instead-of-by-functions)
+- [Soft stop migrations](#soft-stop-migrations)
+- [No Stop Migrations](#no-stop-migrations)
+
 ## Migration flag to maintain the old schema
 
 Right now, the old schema is torn down as part of the process of running the migration. Extract this as a separate step, so that users can continue to run read-only applications against the initial model, and not worry about their data being dropped underneath them as one of the final steps of completing the migration.
