@@ -10,6 +10,7 @@ Contents:
 - [Soft stop migrations](#soft-stop-migrations)
 - [No Stop Migrations](#no-stop-migrations)
 - [Method to Abort a Migration](#method-to-abort-a-migration)
+- [Method to Unversion a Schema](#method-to-unversion-a-schema)
 
 ## Migration flag to maintain the old schema
 
@@ -137,3 +138,7 @@ You can always restart an incomplete migration. And you could always undo change
 - Write a `Repo.dropMigrationSchema` method
 - Call `dropMigrationSchema` on `initialRepo`
 - Call `dropSchema` on `finalRepo`
+
+## Method to Unversion a Schema
+
+After doing a migration, all the users tables with have a suffix such as `_version2`. Going forward, they are going to have to set `longevity.modelVersion` config to `version2`. They could always rename all the tables themselves - provided they are not on Cassandra back end, where you cannot rename table. But it would be nice if there was an "unversioning" utility that could rename the tables for the user. Back it up with a task in `sbt-longevity-migrations` plugin, so they can run it from the build. I started working on this. I didn't get very far, but you can check out what you find on [branch `feat/unversioner`](https://github.com/longevityframework/longevity/tree/feat/unversioner).
