@@ -1,6 +1,4 @@
-The current implementation (release 0.26) of longevity migrations is pretty barebones, and satisfies two basic needs. First, it satisfies the basic need to migrate the schema and database backing your domain. Second, it is a platform we can work with to generate more sophisticated migrations. There are two major dimensions in which the migrations implementation can be improved: expressivity; and performance.
-
-This document outlines some ideas I have for improving and extending the existing migrations codebase.
+The current implementation (release 0.26) of longevity migrations is pretty barebones, and satisfies two basic needs. First, it satisfies the basic need to migrate the schema and database backing your domain. Second, it is a platform we can work with to generate more sophisticated migrations. This document outlines some ideas I have for improving and extending the existing migrations codebase.
 
 Contents:
 - [Migration flag to maintain the old schema](#migration-flag-to-maintain-the-old-schema)
